@@ -15,6 +15,7 @@ class AiService {
             Каждая задача должна содержать:
             - title: название задачи;
             - date: дата в формате YYYY-MM-DD или null;
+            - time: время в ыормате HH:mm или null
             - type: EVENT/DEADLINE/TASK.
             
             Не придумывай отсутствующие данные.
@@ -35,7 +36,7 @@ class AiService {
             request = request
         )
 
-        return response.choiсes
+        return response.choices
             ?.firstOrNull()
             ?.message
             ?.content
