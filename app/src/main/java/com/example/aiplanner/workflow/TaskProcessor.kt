@@ -1,6 +1,5 @@
 package com.example.aiplanner.workflow
 
-import com.example.aiplanner.model.Task
 import com.example.aiplanner.model.TaskGroups
 import com.example.aiplanner.network.AiService
 

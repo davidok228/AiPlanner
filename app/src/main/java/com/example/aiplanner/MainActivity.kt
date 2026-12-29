@@ -1,20 +1,130 @@
 package com.example.aiplanner
 
 import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.example.aiplanner.model.Task
+import com.example.aiplanner.repository.TaskRepository
+import com.example.aiplanner.workflow.TaskProcessor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
+
+    private val processor = TaskProcessor()
+    private lateinit var repository: TaskRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
+
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+
+        ViewCompat.setOnApplyWindowInsetsListener(
+            findViewById(R.id.main)
+        ) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars()
+            )
+            v.setPadding(
+                bars.left, bars.top, bars.right, bars.bottom
+            )
             insets
         }
+
+        repository = TaskRepository(this)
+
+        val messageInput = findViewById<EditText>(R.id.messageInput)
+        val keyInput = findViewById<EditText>(R.id.apiKeyInput)
+        val button = findViewById<Button>(R.id.analyzeButton)
+        val status = findViewById<TextView>(R.id.statusText)
+
+        button.isEnabled = false
+
+        lifecycleScope.launch {
+            try {
+                val tasks = withContext(Dispatchers.IO) {
+                    repository.loadTasks()
+                }
+                showTasks(tasks)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.text = "Ошибка чтения расписания"
+            } finally {
+                button.isEnabled = true
+            }
+        }
+
+        button.setOnClickListener {
+
+            val text = messageInput.text.toString().trim()
+            val apiKey = keyInput.text.toString().trim()
+
+            if (text.isBlank() || apiKey.isBlank()) {
+                status.text = "Введите сообщение и API-ключ"
+                return@setOnClickListener
+            }
+
+            lifecycleScope.launch {
+
+                button.isEnabled = false
+                status.text = "Обработка..."
+
+                try {
+                    val result = processor.process(text, apiKey)
+
+                    val newTasks = result.scheduled + result.undated
+
+                    if (newTasks.isEmpty()) {
+                        status.text = "Задачи не обнаружены"
+                    } else {
+                        val allTasks = withContext(Dispatchers.IO) {
+                            repository.addTasks(newTasks)
+                            repository.loadTasks()
+                        }
+
+                        showTasks(allTasks)
+
+                        messageInput.text.clear()
+                        status.text = "Добавлено задач: ${newTasks.size}"
+                    }
+
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    status.text = "Ошибка: ${e.javaClass.simpleName}"
+                } finally {
+                    button.isEnabled = true
+                }
+            }
+        }
+    }
+
+    private fun showTasks(tasks: List<Task>) {
+
+        val (scheduled, undated) = tasks.partition {
+            it.date != null
+        }
+
+        findViewById<TextView>(R.id.scheduledText).text =
+            scheduled.sortedBy { it.date }
+                .joinToString("\n\n") {
+                    "${it.date} ${it.time.orEmpty()}\n${it.title} [${it.type}]"
+                }
+                .ifEmpty { "Нет задач" }
+
+        findViewById<TextView>(R.id.undatedText).text =
+            undated.joinToString("\n\n") {
+                "${it.title} [${it.type}]"
+            }.ifEmpty { "Нет задач" }
     }
 }
