@@ -18,11 +18,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 import android.util.Log
+import com.example.aiplanner.repository.ApiKeyStorage
+import android.widget.Toast
 
 class MainActivity : AppCompatActivity() {
 
     private val processor = TaskProcessor()
     private lateinit var repository: TaskRepository
+
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
 
@@ -44,6 +48,8 @@ class MainActivity : AppCompatActivity() {
 
         repository = TaskRepository(this)
 
+        val keyStorage = ApiKeyStorage(this)
+
         val messageInput = findViewById<EditText>(R.id.messageInput)
         val keyInput = findViewById<EditText>(R.id.apiKeyInput)
         val button = findViewById<Button>(R.id.analyzeButton)
@@ -52,6 +58,21 @@ class MainActivity : AppCompatActivity() {
         button.isEnabled = false
 
         lifecycleScope.launch {
+
+            try {
+                val savedKey = withContext(Dispatchers.IO) {
+                    keyStorage.load()
+                }
+
+                if (savedKey != null && keyInput.text.isBlank()) {
+                    keyInput.setText(savedKey)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.text = "Не удалось восстановить API-ключ"
+            }
+
             try {
                 val tasks = withContext(Dispatchers.IO) {
                     repository.loadTasks()
@@ -83,6 +104,20 @@ class MainActivity : AppCompatActivity() {
 
                 try {
                     val result = processor.process(text, apiKey)
+
+                    try {
+                        withContext(Dispatchers.IO) {
+                            keyStorage.save(apiKey)
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Не удалось сохранить API-ключ",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
 
                     val newTasks = result.scheduled + result.undated
 
