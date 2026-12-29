@@ -10,5 +10,5 @@ interface AiApi {
     suspend fun analyze(
         @Header("Authorization") authorization: String,
         @Body request: AiRequest
-    ): AiRequest
+    ): AiResponse
 }
