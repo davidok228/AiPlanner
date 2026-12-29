@@ -1,10 +1,20 @@
 package com.example.aiplanner.network
 
 import java.time.LocalDate
+import java.util.UUID
 
 class AiService {
 
     suspend fun analyze(text: String, apiKey: String): String {
+
+        val authResponse = RetrofitClient.authApi.getToken(
+            authorization = "Basic $apiKey",
+            requestId = UUID.randomUUID().toString(),
+            scope = "GIGACHAT_API_PERS"
+        )
+
+        val token = authResponse.accessToken
+            ?: throw IllegalStateException("Empty access token")
 
         val prompt = """
             Ты помощник по составлению расписания.
@@ -24,7 +34,7 @@ class AiService {
         """.trimIndent()
 
         val request = AiRequest(
-            model = "openrouter/free",
+            model = "GigaChat-2-Pro",
             messages = listOf(
                 Message("system", prompt),
                 Message("user", text)
@@ -32,7 +42,7 @@ class AiService {
         )
 
         val response = RetrofitClient.api.analyze(
-            authorization = "Bearer $apiKey",
+            authorization = "Bearer $token",
             request = request
         )
 

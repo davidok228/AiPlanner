@@ -16,6 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import retrofit2.HttpException
+import android.util.Log
 
 class MainActivity : AppCompatActivity() {
 
@@ -100,7 +102,14 @@ class MainActivity : AppCompatActivity() {
 
                 } catch (e: CancellationException) {
                     throw e
+                } catch (e: HttpException) {
+                    val path = e.response()?.raw()?.request?.url?.encodedPath
+                    status.text = "HTTP ${e.code()}: $path"
                 } catch (e: Exception) {
+                    Log.e(
+                        "AIPlanner",
+                        e.stackTrace.joinToString("\n")
+                    )
                     status.text = "Ошибка: ${e.javaClass.simpleName}"
                 } finally {
                     button.isEnabled = true
