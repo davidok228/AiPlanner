@@ -20,11 +20,36 @@ import retrofit2.HttpException
 import android.util.Log
 import com.example.aiplanner.repository.ApiKeyStorage
 import android.widget.Toast
+import android.content.Intent
 
 class MainActivity : AppCompatActivity() {
 
     private val processor = TaskProcessor()
     private lateinit var repository: TaskRepository
+
+    //intent for closed app
+    private fun handleSharedText(intent: Intent) {
+
+        if (intent.action == Intent.ACTION_SEND &&
+            intent.type == "text/plain"
+        ) {
+            val sharedText = intent
+                .getCharSequenceExtra(Intent.EXTRA_TEXT)
+                ?.toString()
+
+            if (!sharedText.isNullOrBlank()) {
+                findViewById<EditText>(R.id.messageInput)
+                    .setText(sharedText)
+            }
+        }
+    }
+
+    // intent for opened app
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSharedText(intent)
+    }
 
 
 
@@ -33,6 +58,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
+
+        handleSharedText(intent)
 
         ViewCompat.setOnApplyWindowInsetsListener(
             findViewById(R.id.main)
