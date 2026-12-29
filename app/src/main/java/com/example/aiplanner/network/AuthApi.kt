@@ -11,7 +11,7 @@ interface AuthApi {
     @POST("api/v2/oauth")
     suspend fun getToken(
         @Header("Authorization") authorization: String,
-        @Header("RgUID") requestId: String,
+        @Header("RqUID") requestId: String,
         @Field("scope") scope: String
     ): AuthResponse
 }
