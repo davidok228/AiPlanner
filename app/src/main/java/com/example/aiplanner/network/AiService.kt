@@ -15,7 +15,7 @@ class AiService {
             Каждая задача должна содержать:
             - title: название задачи;
             - date: дата в формате YYYY-MM-DD или null;
-            - time: время в ыормате HH:mm или null
+            - time: время в формате HH:mm или null
             - type: EVENT/DEADLINE/TASK.
             
             Не придумывай отсутствующие данные.
