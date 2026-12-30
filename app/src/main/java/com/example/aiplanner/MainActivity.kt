@@ -21,11 +21,14 @@ import android.util.Log
 import com.example.aiplanner.repository.ApiKeyStorage
 import android.widget.Toast
 import android.content.Intent
+import androidx.appcompat.app.AlertDialog
 
 class MainActivity : AppCompatActivity() {
 
     private val processor = TaskProcessor()
     private lateinit var repository: TaskRepository
+
+    private var currentTasks: List<Task> = emptyList()
 
     //intent for closed app
     private fun handleSharedText(intent: Intent) {
@@ -178,9 +181,58 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+
+        findViewById<Button>(R.id.deleteButton).setOnClickListener {
+
+            if (!button.isEnabled) {
+                return@setOnClickListener
+            }
+
+            val tasks = currentTasks
+
+            if (tasks.isEmpty()) {
+                status.text = "Нет задач для удаления"
+                return@setOnClickListener
+            }
+
+            val titles = tasks.map {
+                "${it.title} — ${it.date ?: "Без срока"}"
+            }.toTypedArray()
+
+            AlertDialog.Builder(this)
+                .setTitle("Выберите задачу для удаления")
+                .setItems(titles) { _, index ->
+
+                    lifecycleScope.launch {
+                        button.isEnabled = false
+
+                        try {
+                            val updatedTasks = withContext(Dispatchers.IO) {
+                                repository.deleteTask(tasks[index])
+                            }
+
+                            showTasks(updatedTasks)
+                            status.text = "Задача удалена"
+
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            status.text = "Ошибка удаления"
+                        } finally {
+                            button.isEnabled = true
+                        }
+                    }
+                }
+                .setNegativeButton("Отмена", null)
+                .show()
+        }
     }
 
+
+
     private fun showTasks(tasks: List<Task>) {
+
+        currentTasks = tasks
 
         val (scheduled, undated) = tasks.partition {
             it.date != null

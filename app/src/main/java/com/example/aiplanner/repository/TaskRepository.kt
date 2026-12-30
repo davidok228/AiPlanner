@@ -30,4 +30,16 @@ class TaskRepository(context: Context) {
         val allTasks = loadTasks() + tasks
         saveTasks(allTasks)
     }
+
+    fun deleteTask(task: Task): List<Task> {
+        val tasks = loadTasks().toMutableList()
+
+        tasks.remove(task)
+
+        saveTasks(tasks)
+
+        return tasks
+        // чтобы обновлять экран, не лазая в весь JSON file
+
+    }
 }
